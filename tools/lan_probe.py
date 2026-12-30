@@ -9,6 +9,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 from dlna_lab import CD, SOAP, DIDL, MEDIA, local_ip
+from live_lab import LIVE_ID, LIVE_PATH, LIVE_FEATURES
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -42,6 +43,15 @@ def probe(ip, port=8200):
         result['catalog']=True
         for item in didl.findall(f'{{{DIDL}}}item'):
             name=item.get('id'); resource=item.find(f'{{{DIDL}}}res')
+            if name==LIVE_ID:
+                if resource is None or resource.text!=base+LIVE_PATH:
+                    result['errors'].append('unexpected live resource');continue
+                try:
+                    status,headers,body=request(resource.text,method='HEAD',headers={'getcontentFeatures.dlna.org':'1'})
+                    result['live_head']=status==200 and headers.get('Content-Type')=='video/mpeg' and headers.get('contentFeatures.dlna.org')==LIVE_FEATURES and not body
+                    if not result['live_head']:result['errors'].append('live HEAD failed')
+                except (OSError,ValueError) as exc:result['errors'].append(type(exc).__name__)
+                continue
             if name not in MEDIA or resource is None or resource.text!=base+'/media/'+name:
                 result['errors'].append('unexpected catalog resource'); continue
             entry={'name':name,'head':False,'byte_range':False}

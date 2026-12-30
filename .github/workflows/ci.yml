@@ -11,4 +11,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Ensure FFmpeg for Linux integration tests
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
       - run: python -m unittest discover -s tests -v
+      - name: Require actual encoder integration tests on Linux
+        if: runner.os == 'Linux'
+        env:
+          VIERA_REQUIRE_FFMPEG: '1'
+        run: python -m unittest discover -s tests -p test_live_encoder.py -v

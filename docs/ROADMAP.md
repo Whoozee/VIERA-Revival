@@ -13,7 +13,8 @@
 | R09 | Native player experiment | R06/R08 and proven ABI | HOLD |
 | R10 | YouTube | official supported client or authorized integration | Unverified |
 
-| R04a | Host LAN diagnostics and byte-range compatibility | Phase 5 probe and regression tests | Implemented; CI and physical LAN pending |
+| R04a | Host LAN diagnostics and byte-range compatibility | Phase 5 probe and regression tests | CI passed (Windows/Linux); physical LAN pending |
+| R05a | Finite synthetic MPEG-TS rehearsal (host only) | Phase 6 tests, FFmpeg and ffprobe | Implemented; CI and TV pending |
 
 ## Rules for agents
 
