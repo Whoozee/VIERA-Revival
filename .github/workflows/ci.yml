@@ -19,6 +19,11 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
       - run: python -m unittest discover -s tests -v
+      - name: Require local transcode integration tests on Linux
+        if: runner.os == 'Linux'
+        env:
+          VIERA_REQUIRE_FFMPEG: '1'
+        run: python -m unittest discover -s tests -p test_transcode_lab.py -v
       - name: Require actual encoder integration tests on Linux
         if: runner.os == 'Linux'
         env:
