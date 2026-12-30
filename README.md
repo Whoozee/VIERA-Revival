@@ -56,6 +56,18 @@ python tools/channel_plan.py --catalog local/channels.json --evidence local/tv-e
 
 [Phase 7: каталог, правила та критерії](docs/PHASE7_REPORT.md)
 
+## Phase 8 — локальне перекодування та швидкість
+
+Використовуй власний дозволений, незашифрований відеофайл (не URL, не плейлист). Створи папку `local` за інструкцією Phase 7. Наприклад:
+
+```powershell
+python tools/transcode_lab.py --input local/input.mkv --output local/h264-test.ts --profile h264-aac --seconds 30 --threads 2
+```
+
+FFmpeg перетворює вхідне відео, зокрема HEVC, на MPEG-TS із вибраним профілем 720p25. Звіт містить швидкість кодування, середній бітрейт, тривалість та, якщо FFmpeg надає дані, CPU-секунди. Для слабкого ПК можна окремо порівняти `--preset ultrafast` і `--threads 1` / `--threads 2` / `--threads 4`, кожного разу з новим вихідним файлом. Тест не вимірює загальне навантаження системи або безперервну мережеву трансляцію. Файл можна перевірити через USB; сервер DLNA поки не публікує його автоматично.
+
+[Phase 8: методика та межі](docs/PHASE8_REPORT.md)
+
 ## Документація
 
 - [Roadmap](docs/ROADMAP.md)
