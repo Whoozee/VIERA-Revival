@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 import xml.etree.ElementTree as ET
+from live_lab import LiveSource, LIVE_ID, LIVE_PATH, LIVE_FEATURES, PROFILES, serve_live
 
 CD='urn:schemas-upnp-org:service:ContentDirectory:1'
 CM='urn:schemas-upnp-org:service:ConnectionManager:1'
@@ -27,13 +28,16 @@ def xml(s): return ('<?xml version="1.0" encoding="UTF-8"?>'+s).encode()
 def response(service,action,body):
     return xml(f'<s:Envelope xmlns:s="{SOAP}" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:{action}Response xmlns:u="{service}">{body}</u:{action}Response></s:Body></s:Envelope>')
 
-def catalog(files,base,object_id='0',flag='BrowseDirectChildren',start=0,count=0):
+def catalog(files,base,object_id='0',flag='BrowseDirectChildren',start=0,count=0,live=None):
     def item(name):
+        if name==LIVE_ID:
+            return f'<item id="{LIVE_ID}" parentID="0" restricted="1"><dc:title>VIERA Live Test ({live.profile})</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo="http-get:*:video/mpeg:{LIVE_FEATURES}">{base}{LIVE_PATH}</res></item>'
         mime=MEDIA[name]; size=files[name].stat().st_size
         return f'<item id="{name}" parentID="0" restricted="1"><dc:title>{name}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo="http-get:*:{mime}:{FEATURES}" size="{size}">{base}/media/{name}</res></item>'
-    if flag=='BrowseMetadata' and object_id=='0': entries=[f'<container id="0" parentID="-1" restricted="1" childCount="{len(files)}"><dc:title>VIERA test clips</dc:title><upnp:class>object.container.storageFolder</upnp:class></container>']
-    elif flag=='BrowseMetadata' and object_id in files: entries=[item(object_id)]
-    elif flag=='BrowseDirectChildren' and object_id=='0': entries=[item(n) for n in files]
+    names=list(files)+([LIVE_ID] if live is not None else [])
+    if flag=='BrowseMetadata' and object_id=='0': entries=[f'<container id="0" parentID="-1" restricted="1" childCount="{len(names)}"><dc:title>VIERA test media</dc:title><upnp:class>object.container.storageFolder</upnp:class></container>']
+    elif flag=='BrowseMetadata' and object_id in names: entries=[item(object_id)]
+    elif flag=='BrowseDirectChildren' and object_id=='0': entries=[item(n) for n in names]
     else: raise ValueError('unknown object or browse flag')
     total=len(entries); entries=entries[start:start+count] if count else entries[start:]
     didl=f'<DIDL-Lite xmlns="{DIDL}" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'+''.join(entries)+'</DIDL-Lite>'
@@ -52,7 +56,7 @@ def scpd(service):
     states=''.join(f'<stateVariable sendEvents="no"><name>{v}</name><dataType>{t}</dataType></stateVariable>' for v,t in variables.items())
     return xml('<scpd xmlns="urn:schemas-upnp-org:service-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><actionList>'+''.join(actions)+'</actionList><serviceStateTable>'+states+'</serviceStateTable></scpd>')
 
-def make_server(ip,port,media):
+def make_server(ip,port,media,live=None):
     ip=local_ip(ip)
     files={name:media/name for name in MEDIA if (media/name).is_file() and not (media/name).is_symlink()}
     if not files: raise ValueError('No generated clips found')
@@ -80,6 +84,9 @@ def make_server(ip,port,media):
                 self.send_xml(xml(f'<root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>{DEV}</deviceType><friendlyName>VIERA Revival Lab</friendlyName><manufacturer>VIERA Revival</manufacturer><modelName>Test Media Server</modelName><UDN>{udn}</UDN><serviceList>{services}</serviceList></device></root>'));return
             if path in ('/ContentDirectory.xml','/ConnectionManager.xml'):
                 self.send_xml(scpd(CD if path.startswith('/Content') else CM));return
+            if path==LIVE_PATH:
+                if live is None: self.send_error(404);return
+                serve_live(self,live);return
             name=path.removeprefix('/media/')
             if not path.startswith('/media/') or name not in files: self.send_error(404);return
             if self.headers.get('TimeSeekRange.dlna.org') is not None:
@@ -119,13 +126,17 @@ def make_server(ip,port,media):
                 if action=='Browse' and service==CD:
                     start=int(args.get('StartingIndex','0'));count=int(args.get('RequestedCount','0'))
                     if start<0 or count<0:raise ValueError('negative paging')
-                    result=catalog(files,f'http://{ip}:{self.server.server_port}',args.get('ObjectID','0'),args.get('BrowseFlag','BrowseDirectChildren'),start,count)
+                    result=catalog(files,f'http://{ip}:{self.server.server_port}',args.get('ObjectID','0'),args.get('BrowseFlag','BrowseDirectChildren'),start,count,live=live)
                 else:
                     replies={(CD,'GetSystemUpdateID'):'<Id>1</Id>',(CD,'GetSearchCapabilities'):'<SearchCaps></SearchCaps>',(CD,'GetSortCapabilities'):'<SortCaps></SortCaps>',(CM,'GetProtocolInfo'):'<Source>http-get:*:video/mp4:*,http-get:*:video/mpeg:*</Source><Sink></Sink>',(CM,'GetCurrentConnectionIDs'):'<ConnectionIDs>0</ConnectionIDs>'}
                     result=replies[(service,action)]
                 self.send_xml(response(service,action,result))
             except (ValueError,TypeError,KeyError,IndexError,ET.ParseError):self.send_error(400)
-    server=ThreadingHTTPServer((ip,port),Handler);server.udn=udn;return server
+    class LabServer(ThreadingHTTPServer):
+        def server_close(self):
+            if live is not None:live.close()
+            super().server_close()
+    server=LabServer((ip,port),Handler);server.udn=udn;return server
 
 def ssdp_reply(message,location,udn):
     if not message.startswith('M-SEARCH * HTTP/1.1'):return []
@@ -145,11 +156,15 @@ def discover(server,ip,stop):
             for reply in replies:sock.sendto(reply,peer)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--ip',required=True,help='PC LAN IPv4 address');p.add_argument('--port',type=int,default=8200);p.add_argument('--media',required=True,type=Path);p.add_argument('--no-ssdp',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--ip',required=True,help='PC LAN IPv4 address');p.add_argument('--port',type=int,default=8200);p.add_argument('--media',required=True,type=Path);p.add_argument('--no-ssdp',action='store_true');p.add_argument('--live-seconds',type=int,default=0,help='Enable finite synthetic stream (1-900 seconds; default off)');p.add_argument('--live-profile',choices=tuple(PROFILES),default='h264-aac');a=p.parse_args()
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     try:local_ip(a.ip)
     except ValueError as exc:p.error(str(exc))
-    srv=make_server(a.ip,a.port,a.media);stop=threading.Event()
+    try:
+        live=LiveSource(a.live_seconds,a.live_profile) if a.live_seconds!=0 else None
+        srv=make_server(a.ip,a.port,a.media,live=live)
+    except (ValueError,OSError) as exc:p.error(str(exc))
+    stop=threading.Event()
     def run_discovery():
         try:discover(srv,a.ip,stop)
         except OSError as exc:LOG.error('SSDP unavailable (OS error %s); HTTP remains active. Check adapter, firewall and UDP 1900.',exc.errno)
