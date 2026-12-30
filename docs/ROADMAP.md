@@ -15,7 +15,8 @@
 | R04a | Host LAN diagnostics and byte-range compatibility | Phase 5 probe and regression tests | CI passed (Windows/Linux); physical LAN pending |
 | R05a | Finite synthetic MPEG-TS rehearsal (host only) | Phase 6 tests, FFmpeg and ffprobe | CI passed; physical TV pending |
 | R05b | Offline channel catalog and profile planner | Phase 7 validation tests; manual TV evidence | CI passed; no source access |
-| R05c | Bounded local-file transcode and host speed screen | Phase 8 real HEVC input integration test | Implemented; CI and physical playback pending |
+| R05c | Bounded local-file transcode and host speed screen | Phase 8 real HEVC input integration test | CI passed; physical playback pending |
+| R05d | Lightweight desktop control panel | Phase 9 controller tests and GUI smoke check | Implemented; CI and physical testing pending |
 
 ## Rules for agents
 

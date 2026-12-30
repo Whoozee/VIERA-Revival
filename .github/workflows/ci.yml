@@ -19,6 +19,12 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
       - run: python -m unittest discover -s tests -v
+      - name: GUI construction smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+          xvfb-run -a python -c "import sys; sys.path.insert(0,'tools'); import tkinter as tk; from control_panel import Panel; r=tk.Tk(); p=Panel(r); r.update_idletasks(); r.destroy()"
       - name: Require local transcode integration tests on Linux
         if: runner.os == 'Linux'
         env:

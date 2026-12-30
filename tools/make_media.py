@@ -13,8 +13,8 @@ def generate(out):
     }
     results = {}
     for name,args in variants.items():
-        target=out/name; subprocess.run(common+args+[str(target)],check=True)
-        results[name]=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(target)]))
+        target=out/name; subprocess.run(common+args+[str(target)],check=True,timeout=120)
+        results[name]=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(target)],timeout=30))
     return results
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('out',type=Path);a=p.parse_args(); print(json.dumps(generate(a.out),indent=2))
