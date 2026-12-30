@@ -13,6 +13,8 @@
 | R09 | Native player experiment | R06/R08 and proven ABI | HOLD |
 | R10 | YouTube | official supported client or authorized integration | Unverified |
 
+| R04a | Host LAN diagnostics and byte-range compatibility | Phase 5 probe and regression tests | Implemented; CI and physical LAN pending |
+
 ## Rules for agents
 
 Work incrementally; preserve original firmware. Cite source and exact file offset for reverse-engineering conclusions. Never mark hardware success from string evidence alone. Run tests and record failures. Do not copy regional executables to the TV or flash any package before R08. Do not bypass subscription, DRM or provider access controls. Prefer local authorized sources. Keep all proprietary images outside Git. Every phase should end with evidence, limitations, and next gate.
