@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "model": "TX-P50ST30E",
+  "profiles": {
+    "h264-aac": {
+      "lan_clip_video": false,
+      "lan_clip_audio": false,
+      "live_video": false,
+      "live_audio": false,
+      "uninterrupted": false,
+      "live_seconds": 0
+    },
+    "h264-ac3": {
+      "lan_clip_video": false,
+      "lan_clip_audio": false,
+      "live_video": false,
+      "live_audio": false,
+      "uninterrupted": false,
+      "live_seconds": 0
+    },
+    "mpeg2-mp2": {
+      "lan_clip_video": false,
+      "lan_clip_audio": false,
+      "live_video": false,
+      "live_audio": false,
+      "uninterrupted": false,
+      "live_seconds": 0
+    }
+  }
+}
