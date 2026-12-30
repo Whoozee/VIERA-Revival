@@ -41,6 +41,21 @@ python tools/dlna_lab.py --ip 192.168.1.100 --media media --live-seconds 30 --li
 
 [Phase 6: протокол та обмеження](docs/PHASE6_REPORT.md)
 
+## Phase 7 — каталог і підготовка IPTV
+
+Це локальний офлайн-планувальник: не підключається до джерел, не запускає FFmpeg, не додає реальні канали до DLNA. Він перевіряє структуру каталогу, заявлені дозволи, результати ручних тестів ТВ та рекомендує лише перевірений на ТВ профіль.
+
+```powershell
+New-Item -ItemType Directory -Force local
+Copy-Item examples/channels.example.json local/channels.json
+Copy-Item examples/tv-evidence.example.json local/tv-evidence.json
+python tools/channel_plan.py --catalog local/channels.json --evidence local/tv-evidence.json
+```
+
+Початковий приклад навмисно заблокований. Заповнюй локальні файли тільки власними перевіреними даними. URL джерел та примітки про дозвіл не потрапляють до звіту; не публікуй приватні конфігурації. Профіль обирається за ручним підтвердженням короткого TS та 15-хвилинного синтетичного потоку. Навіть статус `review-ready` означає тільки готовність до наступного огляду, а не дозвіл на трансляцію.
+
+[Phase 7: каталог, правила та критерії](docs/PHASE7_REPORT.md)
+
 ## Документація
 
 - [Roadmap](docs/ROADMAP.md)

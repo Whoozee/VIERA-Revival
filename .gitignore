@@ -18,3 +18,8 @@ P112*.zip
 *.F00
 crypto_key
 .env
+
+# Private channel sources and hardware test records
+/local/
+*.m3u
+*.m3u8

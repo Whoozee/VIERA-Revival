@@ -12,9 +12,9 @@
 | R08 | Determine safe recovery | documented and validated restore route | Blocker |
 | R09 | Native player experiment | R06/R08 and proven ABI | HOLD |
 | R10 | YouTube | official supported client or authorized integration | Unverified |
-
 | R04a | Host LAN diagnostics and byte-range compatibility | Phase 5 probe and regression tests | CI passed (Windows/Linux); physical LAN pending |
-| R05a | Finite synthetic MPEG-TS rehearsal (host only) | Phase 6 tests, FFmpeg and ffprobe | Implemented; CI and TV pending |
+| R05a | Finite synthetic MPEG-TS rehearsal (host only) | Phase 6 tests, FFmpeg and ffprobe | CI passed; physical TV pending |
+| R05b | Offline channel catalog and profile planner | Phase 7 validation tests; manual TV evidence | Implemented; CI pending; no source access |
 
 ## Rules for agents
 
